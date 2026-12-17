@@ -108,8 +108,8 @@ class PicxyKeyboardService : InputMethodService() {
         label: String,
         color: String,
         weight: Float = 1f,
-        onClick: () -> Unit,
-        onLongClick: (() -> Unit)? = null
+        onLongClick: (() -> Unit)? = null,
+        onClick: () -> Unit
     ): TextView {
         val t = TextView(this).apply {
             text = label
