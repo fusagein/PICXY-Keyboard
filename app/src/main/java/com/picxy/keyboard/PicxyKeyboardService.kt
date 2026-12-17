@@ -13,7 +13,7 @@ import android.widget.TextView
 /**
  * PICXY Keyboard — a fully native InputMethodService with programmatic
  * Android views (no third-party IME SDKs), styled with the PICXY monochrome palette:
- * letters #151515 · modifiers #202020 · labels #F4F4F0 · background #080808.
+ * letters #151515 (SurfaceDark) · modifiers #202020 (Hairline) · labels #F4F4F0 · background #080808 — strict PICXY palette.
  */
 class PicxyKeyboardService : InputMethodService() {
 
