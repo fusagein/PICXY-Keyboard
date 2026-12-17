@@ -22,16 +22,6 @@ class PicxyKeyboardService : InputMethodService() {
     private lateinit var root: LinearLayout
     private val letterViews = mutableListOf<Pair<TextView, String>>()
 
-    private val letterRows = listOf(
-        listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p"),
-        listOf("a", "s", "d", "f", "g", "h", "j", "k", "l"),
-        listOf("z", "x", "c", "v", "b", "n", "m")
-    )
-    private val symbolRows = listOf(
-        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
-        listOf("-", "/", ":", ";", "(", ")", "$", "&", "@", "\""),
-        listOf("+", "=", "*", "#", "%", "?", "!", "'", ".")
-    )
 
     override fun onCreateInputView(): View {
         root = LinearLayout(this).apply {
@@ -78,7 +68,7 @@ class PicxyKeyboardService : InputMethodService() {
 
     private fun charKey(label: String, isLetter: Boolean): TextView {
         val t = TextView(this).apply {
-            text = if (isLetter && shift) label.uppercase() else label
+            text = KeyboardLogic.displayChar(label, shift, isLetter)
             textSize = 20f
             gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#F4F4F0"))
@@ -100,7 +90,7 @@ class PicxyKeyboardService : InputMethodService() {
 
     private fun refreshLetterCase() {
         for ((view, base) in letterViews) {
-            view.text = if (shift) base.uppercase() else base
+            view.text = KeyboardLogic.displayChar(base, shift, isLetter = true)
         }
     }
 
@@ -146,7 +136,7 @@ class PicxyKeyboardService : InputMethodService() {
     private fun buildLayout() {
         root.removeAllViews()
         letterViews.clear()
-        val rows = if (!symbols) letterRows else symbolRows
+        val rows = KeyboardLogic.rows(symbols)
 
         // Row 1 — full width
         root.addView(row().apply {
@@ -168,7 +158,7 @@ class PicxyKeyboardService : InputMethodService() {
         root.addView(row().apply {
             if (!symbols) {
                 addView(specialKey("⇧", if (shift) "#F4F4F0" else "#202020") {
-                    shift = !shift
+                    shift = KeyboardLogic.nextShift(shift)
                     refreshLetterCase()
                     // recolor shift key
                     val key = (this.getChildAt(0) as TextView)
@@ -190,8 +180,8 @@ class PicxyKeyboardService : InputMethodService() {
 
         // Row 4 — mode, space, punctuation, enter
         root.addView(row().apply {
-            addView(specialKey(if (!symbols) "123" else "?123", "#202020") {
-                symbols = !symbols
+            addView(specialKey(KeyboardLogic.modeLabel(symbols), "#202020") {
+                symbols = KeyboardLogic.nextMode(symbols)
                 shift = false
                 buildLayout()
             })
