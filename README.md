@@ -10,6 +10,7 @@ Part of the **PICXY Suite** (`System`) — a 100% native minimalist Android app 
 - **Shift / symbols (`123` ⇄ `#+=`) / backspace / enter** with haptic feedback
 - Setup screen with a one-tap jump to the system **Input Methods** settings
 - Built, tested, linted, and signed 100% on GitHub Actions
+- **Settings pane** — number row, haptics, key height + long-press punctuation
 
 ---
 
@@ -25,3 +26,14 @@ Part of the **PICXY Suite** (`System`) — a 100% native minimalist Android app 
 | Secondary White | `#EDEDE8` |
 | Soft White | `#E3E3DC` |
 
+## 🏗 Architecture
+InputMethodService building a monochrome Compose-style key layout in classic Android views; layout tables in `KeyboardLogic` (unit-tested). Settings persist in `picxy_keyboard` SharedPreferences.
+
+## 🔐 Permissions
+- `android.permission.VIBRATE`
+
+All permissions are requested at runtime with an explanation; nothing is uploaded — every operation is local to the device.
+
+## ✅ Testing
+- `./gradlew testDebugUnitTest` — layout tables, shift/symbol transitions — pure JVM, no device needed.
+- CI on every push: debug + release assemble, `bundleRelease`, non-blocking osv-scanner dependency report, and SHA-256 checksums published with the GitHub release.

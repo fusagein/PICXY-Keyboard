@@ -1,5 +1,6 @@
 package com.picxy.keyboard
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -16,8 +17,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -97,6 +101,96 @@ fun KeyboardSetupScreen() {
                 color = if (enabled) PicxyColors.PureWhite else PicxyColors.PureBlack,
                 style = MaterialTheme.typography.labelLarge
             )
+        }
+        Spacer(modifier = Modifier.height(34.dp))
+        KeyboardSettingsCard()
+    }
+}
+
+@Composable
+private fun MonoToggle(on: Boolean, onChange: (Boolean) -> Unit) {
+    Box(
+        modifier = Modifier
+            .width(46.dp)
+            .height(26.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(if (on) PicxyColors.PureWhite else PicxyColors.SurfaceElevated)
+            .clickable { onChange(!on) }
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(3.dp)
+                .align(if (on) Alignment.CenterEnd else Alignment.CenterStart)
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(if (on) PicxyColors.PureBlack else PicxyColors.TextSecondary)
+        )
+    }
+}
+
+@Composable
+private fun SettingRow(label: String, content: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = PicxyColors.PureWhite)
+        content()
+    }
+}
+
+@Composable
+private fun KeyboardSettingsCard() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("picxy_keyboard", Context.MODE_PRIVATE) }
+    var numberRow by remember { mutableStateOf(prefs.getBoolean("numberRow", false)) }
+    var haptics by remember { mutableStateOf(prefs.getBoolean("haptics", true)) }
+    var heightDp by remember { mutableStateOf(prefs.getInt("heightDp", 50)) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(PicxyColors.SurfaceDark)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Keyboard Settings", style = MaterialTheme.typography.titleMedium, color = PicxyColors.PureWhite)
+        SettingRow("Number row") {
+            MonoToggle(numberRow) {
+                numberRow = it
+                prefs.edit().putBoolean("numberRow", it).apply()
+            }
+        }
+        SettingRow("Haptic feedback") {
+            MonoToggle(haptics) {
+                haptics = it
+                prefs.edit().putBoolean("haptics", it).apply()
+            }
+        }
+        SettingRow("Key height") {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(44 to "Short", 50 to "Std", 58 to "Tall").forEach { (dpVal, label) ->
+                    val active = heightDp == dpVal
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (active) PicxyColors.PureWhite else PicxyColors.PureBlack)
+                            .clickable {
+                                heightDp = dpVal
+                                prefs.edit().putInt("heightDp", dpVal).apply()
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (active) PicxyColors.PureBlack else PicxyColors.TextSecondary
+                        )
+                    }
+                }
+            }
         }
     }
 }

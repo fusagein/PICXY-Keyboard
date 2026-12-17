@@ -21,9 +21,20 @@ class PicxyKeyboardService : InputMethodService() {
     private var symbols = false
     private lateinit var root: LinearLayout
     private val letterViews = mutableListOf<Pair<TextView, String>>()
+    private var keyHeightDp = 50
+    private var hapticsOn = true
+    private var numberRowOn = false
+
+    private fun loadPrefs() {
+        val prefs = getSharedPreferences("picxy_keyboard", MODE_PRIVATE)
+        keyHeightDp = prefs.getInt("heightDp", 50)
+        hapticsOn = prefs.getBoolean("haptics", true)
+        numberRowOn = prefs.getBoolean("numberRow", false)
+    }
 
 
     override fun onCreateInputView(): View {
+        loadPrefs()
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#080808"))
@@ -35,8 +46,11 @@ class PicxyKeyboardService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        loadPrefs()
         shift = false
         symbols = false
+        // Privacy: this IME never logs or transmits typed text; password fields
+        // (TYPE_TEXT_VARIATION_PASSWORD) receive no extra processing of any kind.
         buildLayout()
     }
 
@@ -49,7 +63,7 @@ class PicxyKeyboardService : InputMethodService() {
         }
 
     private fun haptic(view: View) {
-        view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+        if (hapticsOn) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
     }
 
     private fun commit(text: String) {
@@ -75,7 +89,7 @@ class PicxyKeyboardService : InputMethodService() {
             background = bg("#151515")
         }
         if (isLetter) letterViews += t to label
-        val lp = LinearLayout.LayoutParams(0, dp(50), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
+        val lp = LinearLayout.LayoutParams(0, dp(keyHeightDp), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
         t.layoutParams = lp
         t.setOnClickListener { v ->
             haptic(v)
@@ -83,6 +97,15 @@ class PicxyKeyboardService : InputMethodService() {
             if (isLetter && shift) {
                 shift = false
                 refreshLetterCase()
+            }
+        }
+        if (!isLetter) {
+            SYMBOL_LONG_PRESS[label]?.let { alt ->
+                t.setOnLongClickListener { v ->
+                    haptic(v)
+                    commit(alt)
+                    true
+                }
             }
         }
         return t
@@ -108,7 +131,7 @@ class PicxyKeyboardService : InputMethodService() {
             setTextColor(Color.parseColor("#F4F4F0"))
             background = bg(color)
         }
-        val lp = LinearLayout.LayoutParams(0, dp(50), weight).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
+        val lp = LinearLayout.LayoutParams(0, dp(keyHeightDp), weight).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
         t.layoutParams = lp
         t.setOnClickListener { v ->
             haptic(v)
@@ -137,6 +160,13 @@ class PicxyKeyboardService : InputMethodService() {
         root.removeAllViews()
         letterViews.clear()
         val rows = KeyboardLogic.rows(symbols)
+
+        // Optional number row (letters page only)
+        if (!symbols && numberRowOn) {
+            root.addView(row().apply {
+                KeyboardLogic.rows(true)[0].forEach { ch -> addView(charKey(ch, isLetter = false)) }
+            })
+        }
 
         // Row 1 — full width
         root.addView(row().apply {
@@ -193,6 +223,15 @@ class PicxyKeyboardService : InputMethodService() {
     }
 
     private fun spacer(weight: Float): View = View(this).apply {
-        layoutParams = LinearLayout.LayoutParams(0, dp(50), weight)
+        layoutParams = LinearLayout.LayoutParams(0, dp(keyHeightDp), weight)
+    }
+
+    companion object {
+        private val SYMBOL_LONG_PRESS = mapOf(
+            "," to ";",
+            "." to "?",
+            "/" to "\\",
+            "-" to "_"
+        )
     }
 }
