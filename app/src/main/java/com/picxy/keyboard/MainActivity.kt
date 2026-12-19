@@ -26,6 +26,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.picxy.keyboard.ui.glass.ProvideGlassBackdrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +39,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.picxy.keyboard.ui.glass.GlassButton
+import com.picxy.keyboard.ui.glass.GlassButtonVariant
+import com.picxy.keyboard.ui.glass.GlassChip
+import com.picxy.keyboard.ui.glass.GlassToggle
 import com.picxy.keyboard.ui.theme.PicxyColors
 import com.picxy.keyboard.ui.theme.PicxyKeyboardTheme
 
@@ -48,7 +55,15 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             PicxyKeyboardTheme {
-                KeyboardSetupScreen()
+                val picxyBackdrop = rememberLayerBackdrop {
+                    drawRect(PicxyColors.PureBlack)
+                    drawContent()
+                }
+                ProvideGlassBackdrop(picxyBackdrop) {
+                    Box(Modifier.fillMaxSize().layerBackdrop(picxyBackdrop)) {
+                        KeyboardSetupScreen()
+                    }
+                }
             }
         }
     }
@@ -86,23 +101,15 @@ fun KeyboardSetupScreen() {
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
         Spacer(modifier = Modifier.height(24.dp))
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(18.dp))
-                .background(if (enabled) PicxyColors.SurfaceElevated else PicxyColors.PureWhite)
-                .clickable {
-                    runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
-                        .onFailure { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
-                    version++
-                }
-                .padding(horizontal = 30.dp, vertical = 15.dp)
-        ) {
-            Text(
-                if (enabled) "Open input settings" else "Enable keyboard",
-                color = if (enabled) PicxyColors.PureWhite else PicxyColors.PureBlack,
-                style = MaterialTheme.typography.labelLarge
-            )
-        }
+        GlassButton(
+            label = if (enabled) "Open input settings" else "Enable keyboard",
+            onClick = {
+                runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
+                    .onFailure { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                version++
+            },
+            variant = if (enabled) GlassButtonVariant.Secondary else GlassButtonVariant.Primary
+        )
         Spacer(modifier = Modifier.height(34.dp))
         KeyboardSettingsCard()
     }
@@ -110,23 +117,7 @@ fun KeyboardSetupScreen() {
 
 @Composable
 private fun MonoToggle(on: Boolean, onChange: (Boolean) -> Unit) {
-    Box(
-        modifier = Modifier
-            .width(46.dp)
-            .height(26.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .background(if (on) PicxyColors.PureWhite else PicxyColors.SurfaceElevated)
-            .clickable { onChange(!on) }
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(3.dp)
-                .align(if (on) Alignment.CenterEnd else Alignment.CenterStart)
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(if (on) PicxyColors.PureBlack else PicxyColors.TextSecondary)
-        )
-    }
+    GlassToggle(checked = on, onCheckedChange = onChange)
 }
 
 @Composable
@@ -174,22 +165,14 @@ private fun KeyboardSettingsCard() {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(44 to "Short", 50 to "Std", 58 to "Tall").forEach { (dpVal, label) ->
                     val active = heightDp == dpVal
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (active) PicxyColors.PureWhite else PicxyColors.PureBlack)
-                            .clickable {
-                                heightDp = dpVal
-                                prefs.edit().putInt("heightDp", dpVal).apply()
-                            }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (active) PicxyColors.PureBlack else PicxyColors.TextSecondary
-                        )
-                    }
+                    GlassChip(
+                        label = label,
+                        onClick = {
+                            heightDp = dpVal
+                            prefs.edit().putInt("heightDp", dpVal).apply()
+                        },
+                        selected = active
+                    )
                 }
             }
         }
